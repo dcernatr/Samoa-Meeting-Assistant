@@ -1,37 +1,63 @@
-import { type User, type InsertUser } from "@shared/schema";
+import { type MeetingNote, type InsertMeetingNote } from "@shared/schema";
 import { randomUUID } from "crypto";
 
-// modify the interface with any CRUD methods
-// you might need
-
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // Meeting Notes CRUD
+  getMeetingNote(id: string): Promise<MeetingNote | undefined>;
+  getAllMeetingNotes(): Promise<MeetingNote[]>;
+  createMeetingNote(note: InsertMeetingNote): Promise<MeetingNote>;
+  updateMeetingNote(id: string, note: Partial<InsertMeetingNote>): Promise<MeetingNote | undefined>;
+  deleteMeetingNote(id: string): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {
-  private users: Map<string, User>;
+  private meetingNotes: Map<string, MeetingNote>;
 
   constructor() {
-    this.users = new Map();
+    this.meetingNotes = new Map();
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getMeetingNote(id: string): Promise<MeetingNote | undefined> {
+    return this.meetingNotes.get(id);
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
+  async getAllMeetingNotes(): Promise<MeetingNote[]> {
+    return Array.from(this.meetingNotes.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
+  async createMeetingNote(insertNote: InsertMeetingNote): Promise<MeetingNote> {
     const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+    const now = new Date();
+    const note: MeetingNote = {
+      ...insertNote,
+      id,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.meetingNotes.set(id, note);
+    return note;
+  }
+
+  async updateMeetingNote(
+    id: string,
+    updates: Partial<InsertMeetingNote>
+  ): Promise<MeetingNote | undefined> {
+    const existing = this.meetingNotes.get(id);
+    if (!existing) return undefined;
+
+    const updated: MeetingNote = {
+      ...existing,
+      ...updates,
+      updatedAt: new Date(),
+    };
+    this.meetingNotes.set(id, updated);
+    return updated;
+  }
+
+  async deleteMeetingNote(id: string): Promise<boolean> {
+    return this.meetingNotes.delete(id);
   }
 }
 
